@@ -3,11 +3,13 @@ window.ACEFORM_COMMERCE = {
  outfitPrice:12900,
  outfitAvailability(topColor,skirtColor) {return topColor===0&&[0,1].includes(skirtColor)?'Цвет в наличии · размер подтвердим':'Предзаказ · срок согласуем';},
  aperolShorts(s) {return 'MARBLE: '+(s.color===0?'оранжевые':'тёмно-синие')+' · 1 пара';},
+ fixedDressBundle(color) {return color===0||color===1;},
+ dressBundle(color,bundle) {return this.fixedDressBundle(color)?'both':['white','black','both'].includes(bundle)?bundle:'white';},
  basketPrice(items) {
   if(!items.length||items.every(s=>s.product==='dress')||items.some(s=>!['dress','top','skirt','aperol-dress','aperol-suit'].includes(s.product)))return null;
   if(items.some(s=>s.product==='aperol-dress'&&s.extraShorts))throw Error('EVERT APEROL комплектуется только одной парой контрастных шорт.');
   if(items.some(s=>s.product==='aperol-suit'&&s.skirtSize&&s.skirtSize!==s.size))throw Error('Для костюма APEROL выбери один общий размер.');
-  const price=s=>s.product==='dress'?(s.bundle==='both'?9500:8000):({'top':3900,'skirt':7900,'aperol-dress':10000,'aperol-suit':12900})[s.product];
+  const price=s=>s.product==='dress'?this.unitPrice({id:'dress'},this.dressBundle(s.color,s.bundle)):({'top':3900,'skirt':7900,'aperol-dress':10000,'aperol-suit':12900})[s.product];
   let capsules=items.filter(s=>s.product==='aperol-dress').reduce((n,s)=>n+s.quantity,0);
   let pairs=items.filter(s=>s.product==='skirt').reduce((n,s)=>n+s.quantity,0),discount=0,bundleAdjustment=0;
   const lines=items.map(s=>{const unit=price(s),paired=s.product==='top'?Math.min(pairs,s.quantity):0;pairs-=paired;const capsulePairs=s.product==='aperol-suit'?Math.min(capsules,s.quantity):0;capsules-=capsulePairs;const adjustment=paired*1100;bundleAdjustment+=adjustment;discount+=capsulePairs*2290;return {selection:s,unit,total:unit*s.quantity+adjustment-capsulePairs*2290,paired,capsulePairs};});

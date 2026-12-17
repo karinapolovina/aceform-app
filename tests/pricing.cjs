@@ -10,14 +10,21 @@ for(const [tops,skirts,total] of [[1,0,3900],[0,1,7900],[2,1,16800],[1,2,20800],
  const price=c.basketPrice(items);assert.equal(price.total,total);assert.equal(price.lines.reduce((n,l)=>n+l.total,0),total);
  assert.equal(c.basketPrice(items.reverse()).total,total);
 }
-assert.equal(c.basketPrice([item('top',1),item('dress',1)]).total,11900);
+assert.equal(c.basketPrice([item('top',1),item('dress',1)]).total,13400);
+assert.equal(c.basketPrice([item('top',1),item('dress',1,2)]).total,11900);
 assert.equal(c.basketPrice([{...item('dress',1),bundle:'both'},item('aperol-suit',1)]).total,22400);
-assert.equal(c.basketPrice([item('dress',1),item('aperol-suit',1)]).total,20900);
+assert.equal(c.basketPrice([item('dress',1),item('aperol-suit',1)]).total,22400);
+assert.equal(c.basketPrice([item('dress',1,2),item('aperol-suit',1)]).total,20900);
+for(const color of [0,1])for(const bundle of ['white','black','both',undefined]){
+ assert.equal(c.dressBundle(color,bundle),'both');
+ assert.equal(c.basketPrice([{...item('dress',1,color),bundle},item('top',1)]).lines[0].unit,9500);
+}
+for(const bundle of ['white','black','both'])assert.equal(c.dressBundle(2,bundle),bundle);
 assert.equal(c.basketPrice([item('dress',1)]),null);
 assert.equal(c.basketPrice([item('shorts',1),item('aperol-suit',1)]),null);
 assert.equal(c.basketPrice([]),null);
 assert(!catalog.some(p=>p.colors.some(c=>/оранж/i.test(c[0]))));
-console.log('Pricing passed: 24 color pairs, 6 quantity scenarios in both orders, standalone prices, EVERT unchanged, no orange.');
+console.log('Pricing passed: 24 color pairs, 6 quantity scenarios in both orders, standalone prices, fixed EVERT bundles and unchanged red pricing.');
 
 assert.equal(c.basketPrice([item("aperol-dress",1),item("aperol-suit",1)]).total,20610);
 assert.throws(()=>c.basketPrice([{...item("aperol-dress",1),extraShorts:true}]));
