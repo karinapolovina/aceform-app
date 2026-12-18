@@ -12,7 +12,7 @@ window.ACEFORM_DESCRIPTIONS = {
   history:'Муза модели — Крис Эверт. Точность её ударов, выдержка и спокойная решимость вдохновили нас на EVERT. В прочтении ACEFORM точность становится линией силуэта, а классическая элегантность — образом девушки, которая выходит на корт на своих условиях.',
   source:'https://www.tennisfame.com/hall-of-famers/inductees/chris-evert/',
   sourceLabel:'О Крис Эверт · International Tennis Hall of Fame',
-  note:'Чёрное и белое EVERT с двумя парами шорт MARBLE — 9 500 ₽. Красное с одной парой — 8 000 ₽, с двумя — 9 500 ₽.'
+  note:'Чёрное и белое EVERT с двумя парами шорт MARBLE — 9 500 ₽. Красное EVERT с одной парой чёрных шорт — 9 500 ₽.'
  },
  skirt: {
   title:'Красота в движении.',

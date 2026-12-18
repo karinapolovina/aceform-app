@@ -5,7 +5,7 @@ const products = window.ACEFORM_CATALOG;
 const sizes = ['S','M','L'];
 const tg = window.Telegram?.WebApp;
 if (tg?.initData) {try {tg.ready();tg.expand();tg.setHeaderColor('#f7f7f0');tg.setBackgroundColor('#f7f7f0');}catch {}}
-let state = {product:0,color:0,size:'M',quantity:1,mode:'query',filter:'all',bundle:'white',shortsSize:'M',shortsSizeCustomized:false,sizeChosen:false,shortsColor:'white'};
+let state = {product:0,color:0,size:'M',quantity:1,mode:'query',filter:'all',shortsSize:'M',shortsSizeCustomized:false,sizeChosen:false};
 const commerce=window.ACEFORM_COMMERCE;
 {const start=tg?.initDataUnsafe?.start_param||new URLSearchParams(location.search).get('tgWebAppStartParam')||'',m=start.match(/^ask_(top|skirt)_([0-5])_(S|M|L)$/);if(m){const i=products.findIndex(p=>p.id===m[1]);if(i>=0&&products[i].colors[Number(m[2])]){state.product=i;state.color=Number(m[2]);state.size=m[3];state.shortsSize=m[3];}}}
 let checkoutSettings={includedShorts:'unknown'};
@@ -14,7 +14,7 @@ const fastMedia=src=>window.ACEFORM_MEDIA?.src(src)||src;
 let renderedCatalog='',renderedPreview='';
 const money = n => new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(n);
 function current() {return products[state.product];}
-function selectedDressBundle() {return commerce.dressBundle(state.color,state.bundle);}
+function selectedDressBundle() {return commerce.dressBundle(state.color);}
 function trackAction(event){window.ACEFORM_ANALYTICS?.track(event,{product:current().id,color:state.color,size:state.size,bundle:current().id==='dress'?selectedDressBundle():''});}
 function variant() {
  if(feedState !== 'ready' || Date.now()-receivedAt>90000)return null;
@@ -75,7 +75,7 @@ function render() {
  if(isDress)state.mode=inStock()&&!bundleNeedsConfirmation()?'stock':v?.quantity===0&&v.preorder===true?'preorder':'query';
  if(state.mode==='stock')state.quantity=Math.min(state.quantity,orderLimit());
  const catalogKey=JSON.stringify([state.filter,state.product,visible.map(p=>[p.id,state.filter==='stock'?stockRows(p)[0]?.color:''])]);if(renderedCatalog!==catalogKey){renderedCatalog=catalogKey;
- $('#products').replaceChildren();products.forEach((p,i)=>{if(!visible.includes(p))return;const cardColor=state.filter==='stock'?p.colors.findIndex(c=>c[0]===stockRows(p)[0].color):0;const cardBundle=commerce.dressBundle(cardColor,'white');const b=document.createElement('button');b.type='button';b.className='product'+(i===state.product?' selected':'');b.setAttribute('aria-pressed',i===state.product);b.innerHTML=`<div class="thumb">${photo(p,cardColor,true)}<span class="check">✓</span></div><b>${p.name}</b><em>${p.subtitle}</em><span class="card-price">${p.id==='dress'?money(commerce.unitPrice(p,cardBundle))+' · платье + '+(cardBundle==='both'?'2 пары шорт':'шорты'):preorderOnly(p)?money(commerce.unitPrice(p)):'В наличии'}</span>`;b.onclick=()=>{if(window.ACEFORM_STOREFRONT){window.ACEFORM_STOREFRONT.open(p.id);return;}selectProduct(i);render();$('#productDetails').scrollIntoView({behavior:'smooth',block:'start'})};const wrap=document.createElement('div');wrap.className='product-card';const help=document.createElement('button');help.type='button';help.className='size-link card-size';help.textContent='Подобрать размер ↗';help.setAttribute('aria-label','Подобрать размер: '+p.name);help.onclick=()=>{selectProduct(i);render();openSizeGuide()};wrap.append(b,help);$('#products').append(wrap)});}
+ $('#products').replaceChildren();products.forEach((p,i)=>{if(!visible.includes(p))return;const cardColor=state.filter==='stock'?p.colors.findIndex(c=>c[0]===stockRows(p)[0].color):0;const cardBundle=commerce.dressBundle(cardColor);const b=document.createElement('button');b.type='button';b.className='product'+(i===state.product?' selected':'');b.setAttribute('aria-pressed',i===state.product);b.innerHTML=`<div class="thumb">${photo(p,cardColor,true)}<span class="check">✓</span></div><b>${p.name}</b><em>${p.subtitle}</em><span class="card-price">${p.id==='dress'?money(commerce.unitPrice(p,cardBundle))+' · платье + '+(cardBundle==='both'?'2 пары шорт':'шорты'):preorderOnly(p)?money(commerce.unitPrice(p)):'В наличии'}</span>`;b.onclick=()=>{if(window.ACEFORM_STOREFRONT){window.ACEFORM_STOREFRONT.open(p.id);return;}selectProduct(i);render();$('#productDetails').scrollIntoView({behavior:'smooth',block:'start'})};const wrap=document.createElement('div');wrap.className='product-card';const help=document.createElement('button');help.type='button';help.className='size-link card-size';help.textContent='Подобрать размер ↗';help.setAttribute('aria-label','Подобрать размер: '+p.name);help.onclick=()=>{selectProduct(i);render();openSizeGuide()};wrap.append(b,help);$('#products').append(wrap)});}
  const copy=window.ACEFORM_DESCRIPTIONS[p.id];
  $('#productStoryTitle').textContent=copy.title;$('#productStoryText').textContent=copy.text;$('#productStoryNote').textContent=inquiry?'Цена указана за изделие. Срок изготовления и доставку согласуем отдельно.':copy.note;
  $('#modelHistoryText').textContent=copy.history;
@@ -89,14 +89,11 @@ function render() {
  const updateGallery=()=>{const i=Math.max(0,Math.min(modelImages.length-1,Math.round((gallery.scrollLeft||0)/((gallery.clientWidth||1)+12))));$('#galleryCount').textContent=(i+1)+' / '+modelImages.length;$('#galleryPrev').disabled=i<=0;$('#galleryNext').disabled=i>=modelImages.length-1;};
  gallery.onscroll=updateGallery;$('#galleryPrev').onclick=()=>gallery.scrollBy({left:-(gallery.clientWidth+12),behavior:'smooth'});$('#galleryNext').onclick=()=>gallery.scrollBy({left:gallery.clientWidth+12,behavior:'smooth'});updateGallery();
  $('#dressBundle').hidden=!isDress;
- $('#bundleChoices').hidden=!isDress||commerce.fixedDressBundle(state.color);
  const twoPairs=selectedDressBundle()==='both';
  $('#shortsIncluded').textContent=twoPairs?'2 пары включены':'1 пара включена';
- $('#dressShortsIntro').textContent=twoPairs?'Белые и чёрные шорты MARBLE в комплекте.':'Одна пара шорт MARBLE уже в комплекте.';
- buttons($('#bundleOptions'),['Белые','Чёрные'],state.shortsColor==='white'?0:1,i=>{state.shortsColor=i===0?'white':'black';if(state.bundle!=='both')state.bundle=state.shortsColor;trackAction('bundle_select');state.quantity=1;state.mode='query';render()});
- $('#addSecondShorts').checked=state.bundle==='both';$('#addSecondShorts').onchange=e=>{state.bundle=e.target.checked?'both':state.shortsColor;trackAction('bundle_select');state.quantity=1;state.mode='query';render()};
+ $('#dressShortsIntro').textContent=twoPairs?'Белые и чёрные шорты MARBLE в комплекте.':'В комплекте одна пара чёрных шорт MARBLE.';
  buttons($('#shortsSizes'),sizes,sizes.indexOf(state.shortsSize),i=>{state.shortsSize=sizes[i];trackAction('size_select');state.shortsSizeCustomized=true;state.quantity=1;state.mode='query';render()});
- $('#bundlePriceNote').textContent=twoPairs?'EVERT + белые и чёрные MARBLE — 9 500 ₽ за комплект.':'EVERT + одна пара MARBLE — 8 000 ₽ за комплект.';
+ $('#bundlePriceNote').textContent=twoPairs?'EVERT + белые и чёрные MARBLE — 9 500 ₽ за комплект.':'EVERT + чёрные MARBLE — 9 500 ₽ за комплект.';
  $('#studioTitle').textContent=p.name;const previewKey=p.id+':'+state.color;if(renderedPreview!==previewKey&&document.body.dataset.shopScreen==='product'){renderedPreview=previewKey;const src=isDress?window.ACEFORM_MODELS.dress[state.color][0]:['top','skirt'].includes(p.id)?window.ACEFORM_MODELS[p.id][state.color][0]:null;if(src){window.ACEFORM_MEDIA.show($('#preview'),src,{class:'fit-main',alt:p.name+', '+p.colors[state.color][0]+' — на фигуре'}).then(shown=>{if(shown)window.ACEFORM_MEDIA.prepareProduct(p.id);});}else{$('#preview').innerHTML=photo(p,state.color);};};$('#dressOffer').textContent=state.quantity>1?state.quantity+' комплекта · '+money(totalPrice()):'Платье + '+(twoPairs?'2 пары шорт':'шорты')+' · '+money(totalPrice());$('#colorName').textContent=p.colors[state.color][0];
  buttons($('#colors'),p.colors,state.color,i=>{window.ACEFORM_STOREFRONT?.regularColor();renderedPreview='';state.color=i;trackAction('color_select');state.quantity=1;state.mode='query';render()},true);
  window.ACEFORM_STOREFRONT?.colors(p.id);
@@ -141,8 +138,8 @@ function canPay() {return current().id==='dress'&&state.sizeChosen&&inStock()&&!
 async function submitDirectPayment() {
  if(!canPay())return;trackAction('checkout_attempt');
  const key=[state.color,state.size,state.shortsSize,selectedDressBundle(),state.quantity].join('|'),amount=totalPrice();
- let nonce;try{const saved=JSON.parse(sessionStorage.getItem('aceform.checkoutDraft')||'null');nonce=saved?.key===key?saved.nonce:null;}catch{}
- nonce=nonce||window.crypto.randomUUID();try{sessionStorage.setItem('aceform.checkoutDraft',JSON.stringify({key,nonce}));}catch{}
+ let nonce;try{const saved=JSON.parse(sessionStorage.getItem('aceform.checkoutDraft')||'null');nonce=saved?.key===key&&saved.amount===amount?saved.nonce:null;}catch{}
+ nonce=nonce||window.crypto.randomUUID();try{sessionStorage.setItem('aceform.checkoutDraft',JSON.stringify({key,nonce,amount}));}catch{}
  $('#review').disabled=true;$('#checkoutError').hidden=true;
  try {
   const order=await (window.ACEFORM_CERTIFICATE||window.ACEFORM_PAYMENT_BRIDGE).create({nonce,color:state.color,size:state.size,shortsSize:state.shortsSize,bundle:selectedDressBundle(),quantity:state.quantity,analyticsTest:window.ACEFORM_ANALYTICS?.test?'1':'0'});
@@ -157,7 +154,7 @@ async function submitDirectPayment() {
  } catch(error){$('#checkoutError').hidden=false;$('#checkoutError').textContent=window.ACEFORM_CERTIFICATE?.error(error.message)||(error.message==='not_available'?'Выбранный комплект уже недоступен. Обновите наличие.':['extra_shorts_unconfirmed','bundle_needs_confirmation'].includes(error.message)?'Наличие выбранных шорт нужно подтвердить. Оставьте заявку на комплект.':'Не удалось подготовить оплату. Деньги не списаны. Попробуйте ещё раз.');$('#review').disabled=false;}
 }
 function selectedForBasket(){return {product:current().id,color:state.color,size:state.size,shortsSize:state.shortsSize,bundle:selectedDressBundle(),quantity:state.quantity,mode:state.mode};}
-function basketCanPay(s){if(s.product!=='dress'||!stockFresh()||s.shortsSize!==s.size)return false;const p=products.find(p=>p.id==='dress'),v=inventory.find(v=>v.product===(p.stockName||p.name)&&v.color===p.colors[s.color]?.[0]&&v.size===s.size);return !!v&&Number.isInteger(v.quantity)&&commerce.bundleLimit(commerce.dressBundle(s.color,s.bundle),s.shortsSize,inventory,checkoutSettings.includedShorts,v.quantity)>=s.quantity;}
+function basketCanPay(s){if(s.product!=='dress'||!stockFresh()||s.shortsSize!==s.size)return false;const p=products.find(p=>p.id==='dress'),v=inventory.find(v=>v.product===(p.stockName||p.name)&&v.color===p.colors[s.color]?.[0]&&v.size===s.size);return !!v&&Number.isInteger(v.quantity)&&commerce.bundleLimit(commerce.dressBundle(s.color),s.shortsSize,inventory,checkoutSettings.includedShorts,v.quantity)>=s.quantity;}
 window.ACEFORM_SHOP={openProduct(id, options){
  renderedPreview='';const i=products.findIndex(p=>p.id===id);if(i<0)return;
  state.filter='all';selectProduct(i);
