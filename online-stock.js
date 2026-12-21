@@ -66,7 +66,10 @@ window.ACEFORM_ONLINE_STOCK=(()=>{
    show(stock,'Платье · '+dress+'\nТоп и юбка · '+suit);
   }else show(stock,paint(form.dataset.product,Number(form.dataset.color),f.size,f.shortsSize?.value));
  }
+ // The storefront moves these five forms in and out of the document as colors change.
+ const forms=new Set();
  function bindForm(form){
+  forms.add(form);
   const stock=document.createElement('div');
   stock.className='online-stock';stock.setAttribute('role','status');
   form.querySelector('.aperol-sizes').after(stock);
@@ -89,7 +92,7 @@ window.ACEFORM_ONLINE_STOCK=(()=>{
    b.append(note);
    b.setAttribute('aria-label',sizes[i]+', '+note.textContent);
   });
-  document.querySelectorAll('form.aperol-order,#aperolCapsule form').forEach(formCounts);
+  forms.forEach(formCounts);
  }
  return {status,bindForm,refresh,quantity,validName:name=>products.some(p=>label(p.id)===name)};
 })();
