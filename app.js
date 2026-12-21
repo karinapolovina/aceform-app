@@ -98,7 +98,7 @@ function render() {
  buttons($('#colors'),p.colors,state.color,i=>{window.ACEFORM_STOREFRONT?.regularColor();renderedPreview='';state.color=i;trackAction('color_select');state.quantity=1;state.mode='query';render()},true);
  window.ACEFORM_STOREFRONT?.colors(p.id);
  buttons($('#sizes'),sizes,isDress&&!state.sizeChosen?-1:sizes.indexOf(state.size),i=>{state.size=sizes[i];state.sizeChosen=true;trackAction('size_select');if(!state.shortsSizeCustomized)state.shortsSize=state.size;state.quantity=1;state.mode='query';render()});
- $('#stockBadge').textContent=inquiry?'Изготовление на заказ':isDress&&!state.sizeChosen?'Выбери размер — проверим наличие':a.label;$('#stockBadge').dataset.kind=a.kind;
+ window.ACEFORM_ONLINE_STOCK.refresh(inventory,checkoutSettings,stockFresh()?'ready':feedState==='ready'?'error':feedState,selectedStock());
  const opts=preorderOnly()?[['preorder','Предзаказ',false]]:p.id==='shorts'?[['stock','В наличии',false]]:[['stock','В наличии',!inStock()||bundleNeedsConfirmation()],['preorder','Предзаказ',v?.preorder!==true],['query','Уточнить',false]];
  $('#orderTypes').replaceChildren();opts.forEach(([mode,label,disabled])=>{const b=document.createElement('button');b.className='option'+(mode===state.mode?' selected':'');b.textContent=label;b.disabled=disabled;b.setAttribute('aria-pressed',mode===state.mode);b.onclick=()=>{state.mode=mode;render()};$('#orderTypes').append(b)});
  const directCheckout=isDress?inStock()&&!bundleNeedsConfirmation()&&state.mode!=='preorder':canPay();$('#orderTypes').hidden=isDress||inquiry||directCheckout;const orderTitle=$('#orderTypes').previousElementSibling;if(orderTitle)orderTitle.hidden=isDress||inquiry||directCheckout;$('#availabilityHint').hidden=inquiry||directCheckout||(isDress&&(!state.sizeChosen||feedState==='loading'));
@@ -115,21 +115,22 @@ function render() {
  window.ACEFORM_REQUEST_CART?.selectionChanged(selectedForBasket());
  $('#review').firstChild.textContent=true?(isDress&&!state.sizeChosen?'Выбрать размер ':'Добавить в корзину '):inquiry?'Узнать стоимость и срок ':isDress&&!state.sizeChosen?'Выбрать размер ':isDress&&feedState==='loading'?'Проверяем наличие… ':canPay()?'Купить за '+money(totalPrice())+' ':preorderOnly()||state.mode==='preorder'||a.kind==='preorder'?'Оформить предзаказ ':inStock()?'Собрать комплект ':'Оставить заявку ';
 }
-window.ACEFORM_receiveStock = payload => {if(pendingStock)pendingStock(payload);};
 async function refreshStock() {
- if(feedState==='loading'&&pendingStock)return;
- const url=window.ACEFORM_STOCK_URL;
- if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url||'')){feedState='unconfigured';render();return;}
+ if(pendingStock)return;
+ const controller=new AbortController();
+ pendingStock=controller;
+ const timer=setTimeout(()=>controller.abort(),15000);
  feedState='loading';render();
- let script,timer;
  try {
-  const data=await new Promise((resolve,reject)=>{pendingStock=resolve;timer=setTimeout(()=>reject(Error('timeout')),15000);script=document.createElement('script');script.src=url+'?v='+Date.now();script.onerror=()=>reject(Error('network'));document.head.append(script)});
+  const response=await fetch('https://aceform.ru/online-stock.php',{cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+  if(!response.ok)throw Error('Stock unavailable');
+  const data=await response.json();
   if(data?.ok!==true||!Array.isArray(data.items)||data.items.length>1000)throw Error('Invalid feed');
-  const seen=new Set();for(const v of data.items){if(!products.some(p=>(p.stockName||p.name)===v.product)||!sizes.includes(v.size)||typeof v.color!=='string'||!(v.quantity===null||Number.isSafeInteger(v.quantity)&&v.quantity>=0)||!(v.price===null||Number.isFinite(v.price)&&v.price>=0)||![true,false,null].includes(v.preorder))throw Error('Invalid variant');const key=[v.product,v.color,v.size].join('|');if(seen.has(key))throw Error('Duplicate variant');seen.add(key);}
+  const seen=new Set();for(const v of data.items){if(!window.ACEFORM_ONLINE_STOCK.validName(v.product)||!sizes.includes(v.size)||typeof v.color!=='string'||!(v.quantity===null||Number.isSafeInteger(v.quantity)&&v.quantity>=0)||!(v.price===null||Number.isFinite(v.price)&&v.price>=0)||![true,false,null].includes(v.preorder))throw Error('Invalid variant');const key=[v.product,v.color,v.size].join('|');if(seen.has(key))throw Error('Duplicate variant');seen.add(key);}
   checkoutSettings={includedShorts:['white','black','either'].includes(data.checkout?.includedShorts)?data.checkout.includedShorts:'unknown'};
   inventory=data.items;receivedAt=Date.now();feedState='ready';
  } catch {feedState='error';}
- finally {clearTimeout(timer);script?.remove();pendingStock=null;render();window.ACEFORM_REQUEST_CART?.stockChanged();}
+ finally {clearTimeout(timer);pendingStock=null;render();window.ACEFORM_REQUEST_CART?.stockChanged();}
 }
 function details() {const p=current(),bundle=selectedDressBundle(),price=unitPrice(),subtotal=price===null?null:price*state.quantity,discount=subtotal===null?0:(window.ACEFORM_CERTIFICATE?.discount(subtotal)||0);return [['Изделие',p.name],['Цвет',p.colors[state.color][0]],['Размер',state.size],...(p.id==='dress'?[['Комплектация',bundle==='both'?'EVERT + белые и чёрные MARBLE (2 пары)':'EVERT + '+(bundle==='white'?'белые':'чёрные')+' MARBLE (1 пара)'],['Размер шорт',state.shortsSize]]:[]),['Формат',state.mode==='stock'?'Из наличия':state.mode==='preorder'?'Предзаказ':'Уточнить наличие'],['Количество',state.quantity+' шт.'],['Стоимость',subtotal!==null?money(subtotal):'Уточняется'],...(discount?[['Сертификат ACEFORM','−'+money(discount)],['Итого',money(subtotal-discount)]]:[])];}
 $('#minus').onclick=()=>{state.quantity=Math.max(1,state.quantity-1);render()};$('#plus').onclick=()=>{const max=orderLimit();state.quantity=Math.min(max,state.quantity+1);render()};
@@ -153,6 +154,7 @@ async function submitDirectPayment() {
   trackAction('checkout_redirect');window.ACEFORM_ANALYTICS?.sendOnExit();$('#walletCheckout').submit();
  } catch(error){$('#checkoutError').hidden=false;$('#checkoutError').textContent=window.ACEFORM_CERTIFICATE?.error(error.message)||(error.message==='not_available'?'Выбранный комплект уже недоступен. Обновите наличие.':['extra_shorts_unconfirmed','bundle_needs_confirmation'].includes(error.message)?'Наличие выбранных шорт нужно подтвердить. Оставьте заявку на комплект.':'Не удалось подготовить оплату. Деньги не списаны. Попробуйте ещё раз.');$('#review').disabled=false;}
 }
+function selectedStock(){return {...selectedForBasket(),sizeChosen:state.sizeChosen};}
 function selectedForBasket(){return {product:current().id,color:state.color,size:state.size,shortsSize:state.shortsSize,bundle:selectedDressBundle(),quantity:state.quantity,mode:state.mode};}
 function basketCanPay(s){if(s.product!=='dress'||!stockFresh()||s.shortsSize!==s.size)return false;const p=products.find(p=>p.id==='dress'),v=inventory.find(v=>v.product===(p.stockName||p.name)&&v.color===p.colors[s.color]?.[0]&&v.size===s.size);return !!v&&Number.isInteger(v.quantity)&&commerce.bundleLimit(commerce.dressBundle(s.color),s.shortsSize,inventory,checkoutSettings.includedShorts,v.quantity)>=s.quantity;}
 window.ACEFORM_SHOP={openProduct(id, options){
@@ -190,4 +192,4 @@ $('#sizeForm').onsubmit=e=>{
  if(r.kind==='match'){recommendedSize=r.size;$('#applySize').hidden=false;$('#applySize').textContent='Выбрать '+r.size;}
 };
 $('#applySize').onclick=()=>{if(recommendedSize){state.size=recommendedSize;state.sizeChosen=true;trackAction('size_select');if(state.filter==='stock'&&!stockRows(current()).some(v=>v.color===current().colors[state.color][0]&&v.size===state.size))state.filter='all';if(!state.shortsSizeCustomized)state.shortsSize=state.size;state.quantity=1;render();$('#sizeDialog').close();}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStock()});setInterval(()=>{if(!document.hidden)refreshStock()},60000);render();const startStock=()=>setTimeout(refreshStock,250);if(document.readyState==='complete')startStock();else addEventListener('load',startStock,{once:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStock()});setInterval(()=>{if(!document.hidden)refreshStock()},60000);render();queueMicrotask(refreshStock);

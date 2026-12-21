@@ -38,4 +38,3 @@ console.log('Pricing passed: 24 color pairs, 6 quantity scenarios in both orders
 
 assert.equal(c.basketPrice([item("aperol-dress",1),item("aperol-suit",1)]).total,21060);
 assert.throws(()=>c.basketPrice([{...item("aperol-dress",1),extraShorts:true}]));
-for(let t=0;t<4;t++)for(let s=0;s<6;s++)assert.equal(c.outfitAvailability(t,s).startsWith("Цвет в наличии"),t===0&&[0,1].includes(s));

@@ -27,3 +27,13 @@ body[data-shop-screen="product"] #fitGallery{margin-bottom:20px}body[data-shop-s
 @media(max-width:360px){.shop-home>h1{font-size:29px}.shop-home .aperol-cover{height:325px;min-height:0}.shop-home .aperol-motto{font-size:22px}.shop-home .aperol-cover h2{font-size:43px}.shop-outfit-card h2{font-size:15px}.shop-full-outfit>img{max-height:360px}}
 
 .shop-limited-swatch{position:relative;flex:0 0 36px}.shop-limited-mark{position:absolute;right:-8px;bottom:-8px;width:15px;height:15px;border-radius:50%;background:#fff0dc;color:#203d32;display:grid;place-items:center;font:9px Georgia,serif;border:1px solid #d9c7a7}.shop-limited-caption{flex-basis:100%;font:10px/1.5 Arial,sans-serif;letter-spacing:0;text-transform:none;color:#697764;margin-top:2px}.shop-outfit-palette{margin:20px 0}.shop-outfit-palette p{font-size:12px;line-height:1.6}.shop-outfit-palette>a:not(.swatch){display:inline-block;font-size:11px;color:#697764;margin:14px 16px 0 0}.shop-outfit-palette .swatch{display:block;text-decoration:none}.shop-outfit-palette .swatches{padding:3px}
+
+/* Availability sits alongside the size controls, including when a limited color is selected. */
+body[data-shop-screen="product"] #productDetails:not(.limited-selection) #stockBadge,
+.online-stock{display:block!important;box-sizing:border-box;font:500 13px/1.5 var(--sans);white-space:pre-line;color:#5a6257;background:none;border-radius:0;padding:0;margin:12px 0 6px}
+body[data-shop-screen="product"] #productDetails:not(.limited-selection) #stockBadge[data-available=true],
+.online-stock[data-available=true],.basket-row p.online-cart-stock{color:#31583d}
+body[data-shop-screen="product"] #sizes:has(small){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+body[data-shop-screen="product"] #sizes button:has(small){width:100%;height:auto;min-width:0;min-height:57px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:8px 2px}
+#sizes button small{display:block;font:400 11px/1.2 var(--sans);letter-spacing:0;white-space:normal;text-transform:none}
+.aperol-sizes select{min-width:0;max-width:100%;text-overflow:ellipsis}

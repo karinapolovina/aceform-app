@@ -3,7 +3,6 @@ window.ACEFORM_COMMERCE = {
  aperolSuitPrice:12900,
  get capsuleDiscount(){return (this.aperolDressPrice+this.aperolSuitPrice)/10;},
  get outfitPrice(){return this.unitPrice({id:'top'})+this.unitPrice({id:'skirt'});},
- outfitAvailability(topColor,skirtColor) {return topColor===0&&[0,1].includes(skirtColor)?'Цвет в наличии · размер подтвердим':'Предзаказ · срок согласуем';},
  aperolShorts(s) {return 'MARBLE: '+(s.color===0?'оранжевые':'тёмно-синие')+' · 1 пара';},
  dressBundle(color) {return Number(color)===2?'black':'both';},
  basketPrice(items) {
