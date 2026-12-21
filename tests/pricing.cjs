@@ -5,13 +5,21 @@ assert.equal(c.unitPrice({id:'top'}),3900);assert.equal(c.unitPrice({id:'skirt'}
 assert.equal(c.unitPrice({id:'dress'},'black'),9500);assert.equal(c.unitPrice({id:'dress'},'both'),9500);
 assert.equal(c.aperolDressPrice,10500);assert.equal(c.capsuleDiscount,2340);
 for(const p of context.window.ACEFORM_APEROL_CATALOG)assert.equal(c.basketPrice([{product:p.id,quantity:1}]).total,p.price);
+assert.equal(c.outfitPrice,11800);
+assert.equal(c.aperolSuitPrice,12900);
 const item=(product,quantity,color=0)=>({product,quantity,color,size:'M'});
-for(let top=0;top<4;top++)for(let skirt=0;skirt<6;skirt++)assert.equal(c.basketPrice([item('top',1,top),item('skirt',1,skirt)]).total,12900);
-for(const [tops,skirts,total] of [[1,0,3900],[0,1,7900],[2,1,16800],[1,2,20800],[2,2,25800],[3,1,20700]]){
+for(let top=0;top<4;top++)for(let skirt=0;skirt<6;skirt++)assert.equal(c.basketPrice([item('top',1,top),item('skirt',1,skirt)]).total,11800);
+for(const [tops,skirts,total] of [[1,0,3900],[0,1,7900],[2,1,15700],[1,2,19700],[2,2,23600],[3,1,19600]]){
  const items=[];if(tops)items.push(item('top',tops));if(skirts)items.push(item('skirt',skirts));
  const price=c.basketPrice(items);assert.equal(price.total,total);assert.equal(price.lines.reduce((n,l)=>n+l.total,0),total);
  assert.equal(c.basketPrice(items.reverse()).total,total);
 }
+const together=[item('top',1),item('skirt',1),item('aperol-suit',1)];
+assert.equal(c.basketPrice(together).total,24700);
+const mixed=c.basketPrice([...together,item('aperol-dress',1)]);
+assert.equal(mixed.total,32860);
+assert.equal(mixed.discount,2340);
+assert.deepEqual(Array.from(mixed.lines,l=>l.total),[3900,7900,10560,10500]);
 assert.equal(c.basketPrice([item('top',1),item('dress',1)]).total,13400);
 assert.equal(c.basketPrice([item('top',1),item('dress',1,2)]).total,13400);
 assert.equal(c.basketPrice([{...item('dress',1),bundle:'both'},item('aperol-suit',1)]).total,22400);
